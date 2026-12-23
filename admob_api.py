@@ -69,6 +69,21 @@ def list_ad_units(service, account_id: str) -> list[dict]:
     return ad_units
 
 
+def create_ad_unit(service, account_id: str, body: dict) -> dict:
+    """创建广告单元（v1beta 写操作）。需要账户白名单和 admob.monetization scope。
+
+    AdUnit 包含 appId、displayName、adFormat、adTypes 和可选的 rewardSettings。
+    name 为资源名，adUnitId 为只读输出。API 不提供广告单元的 delete 方法。
+    """
+    parent = _ensure_resource_name(account_id, "accounts")
+    return (
+        service.accounts()
+        .adUnits()
+        .create(parent=parent, body=body)
+        .execute()
+    )
+
+
 def _ensure_resource_name(account_id: str, prefix: str = "accounts") -> str:
     """Normalize account_id to resource name format with validation."""
     raw = account_id.strip()
@@ -323,6 +338,7 @@ def create_mediation_group(service, account_id: str, body: dict) -> dict:
     """Create a mediation group. Requires admob.monetization scope.
 
     body schema (MediationGroup): displayName, targeting, mediationGroupLines, state, ...
+    Use a distinct negative integer as the placeholder key for each new line.
     """
     parent = _ensure_resource_name(account_id, "accounts")
     return (
@@ -342,7 +358,26 @@ def update_mediation_group(
 ) -> dict:
     """Patch a mediation group. Requires admob.monetization scope.
 
-    `update_mask` is a comma-separated FieldMask (e.g. "displayName,state,mediationGroupLines").
+    Pass comma-separated paths in `update_mask`. The API previously rejected the
+    bare `mediationGroupLines` mask. v1beta documents the following paths, which
+    have not yet been verified against the live API.
+
+      - mediation_group_lines["{line_id}"]
+      - mediation_group_lines["{line_id}"].ad_unit_mappings["{ad_unit_id}"]
+      - mediation_group_lines["{line_id}"].cpm_micros
+      - mediation_group_lines["{line_id}"].cpm_mode
+      - mediation_group_lines["{line_id}"].state
+      - mediation_group_lines["{line_id}"].display_name
+      - targeting.ad_unit_ids
+
+    Use the same line ID in the mask and body, with a distinct negative integer
+    for each new line. This example sets one existing MANUAL line to USD 1.50 CPM.
+
+        update_mediation_group(
+            service, "pub-0000000000000000", "0000000000000001",
+            body={"mediationGroupLines": {"1234567890123456": {"cpmMicros": "1500000"}}},
+            update_mask='mediation_group_lines["1234567890123456"].cpm_micros',
+        )
     """
     name = _ensure_nested_name(account_id, "mediationGroups", mediation_group_id)
     kwargs = {"name": name, "body": body}

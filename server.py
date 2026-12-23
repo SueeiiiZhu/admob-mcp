@@ -148,6 +148,35 @@ def list_ad_units(account_id: str = "") -> str:
         return _tool_error(e)
 
 
+@mcp.tool()
+def create_ad_unit(body_json: str, account_id: str = "") -> str:
+    """创建广告单元（v1beta 写操作）。需要账户白名单和 admob.monetization scope。
+
+    body_json 是 AdUnit 的 JSON 对象字符串，字段如下。
+      - appId 为应用 ID，格式为 ca-app-pub-XXX~YYY
+      - displayName 最多 80 个字符
+      - adFormat 可选 APP_OPEN、BANNER、INTERSTITIAL、NATIVE、REWARDED、
+        REWARDED_INTERSTITIAL。旧格式 BANNER_INTERSTITIAL 已停止新建
+      - adTypes 为数组，元素可为 RICH_MEDIA 或 VIDEO
+      - rewardSettings 仅在 adFormat 为 REWARDED 时可设置，包含
+        unitAmount（int64 字符串）和 unitType（字符串）
+      - name 为资源名，adUnitId 为只读输出
+
+    未开通白名单的账户会收到 403。AdMob API 不提供广告单元的 delete 方法。"""
+    try:
+        from auth import get_admob_service_v1beta
+        from admob_api import create_ad_unit as _create
+
+        service = get_admob_service_v1beta()
+        aid = _get_account_id(account_id)
+        body = _parse_json_arg("body_json", body_json)
+        result = _create(service, aid, body)
+        return json.dumps(result, ensure_ascii=False, indent=2)
+    except Exception as e:
+        logger.error("create_ad_unit failed")
+        return _tool_error(e)
+
+
 # ── Report Tools ──
 
 
@@ -403,7 +432,8 @@ def create_mediation_group(body_json: str, account_id: str = "") -> str:
            "format":"BANNER|INTERSTITIAL|REWARDED|REWARDED_INTERSTITIAL|NATIVE|APP_OPEN",
            "adUnitIds":["ca-app-pub-XXX/123", ...]}        # ⚠ 短字符串，非 resource name
       - mediationGroupLines: **map<string, MediationGroupLine>**（不是数组），
-        创建时 key 可任写一个标签，AdMob 返回时会替换为自动生成的 line id。
+        每条新线路的键必须是不同的负整数占位 ID（如 "-1"、"-2"），
+        AdMob 返回时会替换为自动生成的线路 ID。
         每条 MediationGroupLine 的 adUnitMappings 也是 map<string, string>，
         **key = 完整 ca-app-pub-XXX/123，value = 对应 mapping 的 resource name**。
         targeted ad unit 的格式必须与 targeting.format 一致，否则 400。
@@ -432,17 +462,31 @@ def update_mediation_group(
     """更新 Mediation Group（PATCH）。需要 admob.monetization scope。
 
     mediation_group_id 为组 ID（不含 accounts/.../mediationGroups/ 前缀）。
-    update_mask 为逗号分隔的字段路径（接受 camelCase 或 snake_case）。
+    update_mask 为逗号分隔的字段路径。此前将整个 `mediationGroupLines` 字段
+    作为 mask 时，API 拒绝了请求。v1beta 官方文档列出的以下路径尚未在真实 API 上验证。
 
-    ⚠ AdMob v1beta 实测**仅支持** patch 这些顶层字段：
-      - displayName / display_name
-      - state
-      - targeting
+      - mediation_group_lines["{line_id}"]
+      - mediation_group_lines["{line_id}"].ad_unit_mappings["{ad_unit_id}"]
+      - mediation_group_lines["{line_id}"].cpm_micros
+      - mediation_group_lines["{line_id}"].cpm_mode
+      - mediation_group_lines["{line_id}"].state
+      - mediation_group_lines["{line_id}"].display_name
+      - targeting.ad_unit_ids
 
-    `mediationGroupLines` **不能** 通过 PATCH 修改（mask 里出现该字段会报
-    "Update mask contains fields that do not exist..."）。要改 lines，必须走
-    `create_mediation_ab_experiment` + `stop_mediation_ab_experiment(VARIANT_CHOICE_B)`
-    流程把新 lines 写回 group。"""
+    body_json 中 mediationGroupLines 的键必须与 mask 中的 line_id 相同。
+    每条新线路使用不同的负整数作为占位 ID。以下示例将一条已有 MANUAL 线路的
+    CPM 调为 1.50 美元。
+
+        update_mediation_group(
+            mediation_group_id="0000000000000001",
+            body_json='{"mediationGroupLines":{"1234567890123456":{"cpmMicros":"1500000"}}}',
+            update_mask='mediation_group_lines["1234567890123456"].cpm_micros',
+            account_id="pub-0000000000000000",
+        )
+
+    cpmMode 仅完整支持 MANUAL 和 LIVE。cpmMicros 是以微美元为单位的 int64
+    字符串，最低 "10000"（0.01 美元），LIVE 模式会忽略该值。
+    线路 state 的 REMOVED 仅用于输入，移除后无法恢复。"""
     try:
         from auth import get_admob_service_v1beta
         from admob_api import update_mediation_group as _update

@@ -16,9 +16,10 @@ python3 -c "import urllib.request, json; \
 
 | 资源 | 暴露的方法 | **缺失的方法** | 影响 |
 |---|---|---|---|
+| `adUnits` | `list`, `create` | `delete` | 无法通过 API 删除广告单元，调用 `create_ad_unit` 前请确认账户和应用 |
 | `mediationAbExperiments` | `create`, `stop` | `list` / `get` / `delete` | 无法实现 `list_mediation_ab_experiments` MCP 工具；事后查实验状态只能走 AdMob 控制台或 `AD_SOURCE_INSTANCE` 维度的报表 |
 | `adUnitMappings` | `create`, `batchCreate`, `list` | `update` / `delete` | 测试残留只能在 AdMob 控制台手动删（参考 issue #1） |
-| `mediationGroups` | `list`, `create`, `update` | `delete` | 测试用 group 同样无法删除，建议测试时 displayName 加 `_DELETE_ME` 标记 |
+| `mediationGroups` | `list`, `create`, `patch` | `delete` | 测试用 group 同样无法删除，建议测试时 displayName 加 `_DELETE_ME` 标记 |
 
 > v1（非 beta）API 覆盖更少：`mediationAbExperiments` 资源在 v1 完全不存在。
 
@@ -40,17 +41,34 @@ python3 -c "import urllib.request, json; \
 
 ## 3. `mediationGroups.patch` 的 update_mask 限制
 
-只允许 patch 这些顶层字段：
+此前的请求可以更新顶层字段 `displayName`、`state`、`targeting`。将整个 `mediationGroupLines` 作为 mask 时，API 拒绝了请求，报错为 *"Update mask contains fields that do not exist..."*。
 
-- `displayName`
-- `state`
-- `targeting`
+AdMob v1beta 官方 discovery 文档列出了以下 `updateMask` 路径，**尚未在真实 API 上验证**。工具的 `update_mask` 参数会原样传递这些路径。
 
-`mediationGroupLines` **不能**通过 PATCH 修改（mask 里出现该字段会报 *"Update mask contains fields that do not exist..."*）。
+- `mediation_group_lines["{line_id}"]`
+- `mediation_group_lines["{line_id}"].ad_unit_mappings["{ad_unit_id}"]`
+- `mediation_group_lines["{line_id}"].cpm_micros`
+- `mediation_group_lines["{line_id}"].cpm_mode`
+- `mediation_group_lines["{line_id}"].state`
+- `mediation_group_lines["{line_id}"].display_name`
+- `targeting.ad_unit_ids`
 
-要改 lines，必须走：
-1. `create_mediation_ab_experiment` 创建实验，treatment 写新 lines
-2. `stop_mediation_ab_experiment(variant_choice="VARIANT_CHOICE_B")` 把 treatment 写回 group
+请求体中 `mediationGroupLines` 的键与 mask 中的 `line_id` 必须一致。修改已有线路时用实际 ID，新增线路时每条用不同的负整数作为占位 ID，如 `"-1"`、`"-2"`。
+
+下面的示例只将一条已有 `MANUAL` 线路的 CPM 调为 1.50 美元。
+
+```python
+update_mediation_group(
+    mediation_group_id="0000000000000001",
+    body_json='{"mediationGroupLines":{"1234567890123456":{"cpmMicros":"1500000"}}}',
+    update_mask='mediation_group_lines["1234567890123456"].cpm_micros',
+    account_id="pub-0000000000000000",
+)
+```
+
+- `cpmMode` 仅完整支持 `MANUAL` 和 `LIVE`。`LIVE` 会忽略 `cpmMicros`。
+- `cpmMicros` 是以微美元为单位的 int64 字符串，最低为 `"10000"`（0.01 美元）。
+- 线路的 `state` 值 `REMOVED` 仅用于输入，移除后无法恢复。
 
 ## 4. `adUnitMappings` 字段坑
 
@@ -89,7 +107,8 @@ python3 -c "import urllib.request, json; \
 
 读接口够用 `admob.readonly` 就行；以下接口必须额外授权 `admob.monetization`：
 
-- `mediationGroups`：`create`, `update`
+- `adUnits` 的 `create`（MCP 工具 `create_ad_unit`，需账户白名单）
+- `mediationGroups`：`create`, `patch`
 - `mediationAbExperiments`：`create`, `stop`
 - `adUnitMappings`：`create`, `batchCreate`
 

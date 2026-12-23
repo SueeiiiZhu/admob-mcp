@@ -18,10 +18,11 @@
 | `fetch_mediation_report` | 生成中介报告（按广告源查看表现） |
 | `fetch_revenue` | 快捷查询：按日汇总广告收入 |
 
-### Mediation 管理（v1beta，需账户白名单）
+### 广告单元与 Mediation 管理（v1beta，需账户白名单）
 
 | Tool | 说明 |
 |------|------|
+| `create_ad_unit` | 创建广告单元（写，API 不提供删除方法） |
 | `list_mediation_groups` | 列出账户下所有 Mediation Group |
 | `create_mediation_group` | 创建 Mediation Group（写）|
 | `update_mediation_group` | 更新 Mediation Group（PATCH，写）|
@@ -36,9 +37,10 @@
 > 上述接口需要 AdMob 团队为账户开通白名单。读取使用 `admob.readonly`，写入需要
 > `admob.monetization` scope，旧 token 仅含读权限的请重新运行 `python auth_flow.py` 重新授权。
 >
-> ⚠ AdMob v1beta 有不少官方文档没明说的接口缺口与字段限制（如 `mediationAbExperiments`
-> 没有 list/get、`adUnitMappings` 没有 update/delete、`update_mediation_group` 不能 patch
-> `mediationGroupLines` 等）。做需求评估前请查 [docs/admob-api-gaps.md](docs/admob-api-gaps.md)。
+> ⚠ AdMob v1beta 的 `mediationAbExperiments` 没有 list/get，`adUnitMappings` 没有 update/delete。
+> 此前将 `update_mediation_group` 的 `update_mask` 设为整个 `mediationGroupLines` 字段时，API 拒绝了请求。
+> 官方文档列出的按线路 ID 更新的路径尚未在真实 API 上验证。
+> 单条线路调价示例见 [AdMob v1beta API 限制清单](docs/admob-api-gaps.md)。
 
 ## 前置条件
 
