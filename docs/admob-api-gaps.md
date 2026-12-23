@@ -1,9 +1,8 @@
-# AdMob v1beta API 限制清单
+# AdMob API 限制清单
 
-记录在测试 v1beta 写接口时实测发现的接口缺口与字段限制。来源：discovery doc + 实际 RPC 错误。
-官方文档对这些大多语焉不详，做需求评估前先查这份清单。
+前七节记录 v1beta 的 discovery 文档和实际 RPC 结果。第八节单独说明 v1alpha 的能力和验证范围。
 
-校验当前 discovery doc 的脚本：
+以下脚本可查看 v1beta 的 discovery 文档。
 
 ```bash
 python3 -c "import urllib.request, json; \
@@ -12,18 +11,18 @@ python3 -c "import urllib.request, json; \
   | grep -E '"(methods|create|list|get|patch|delete|stop|batchCreate)"'
 ```
 
-## 1. 完全没有的方法
+## 1. v1beta 缺少的方法
 
 | 资源 | 暴露的方法 | **缺失的方法** | 影响 |
 |---|---|---|---|
-| `adUnits` | `list`, `create` | `delete` | 无法通过 API 删除广告单元，调用 `create_ad_unit` 前请确认账户和应用 |
+| `adUnits` | `list`, `create` | `delete` | v1alpha 提供标准广告单元的 `batchDelete`，清理测试数据时见第八节 |
 | `mediationAbExperiments` | `create`, `stop` | `list` / `get` / `delete` | 无法实现 `list_mediation_ab_experiments` MCP 工具；事后查实验状态只能走 AdMob 控制台或 `AD_SOURCE_INSTANCE` 维度的报表 |
 | `adUnitMappings` | `create`, `batchCreate`, `list` | `update` / `delete` | 测试残留只能在 AdMob 控制台手动删（参考 issue #1） |
 | `mediationGroups` | `list`, `create`, `patch` | `delete` | 测试用 group 同样无法删除，建议测试时 displayName 加 `_DELETE_ME` 标记 |
 
 > v1（非 beta）API 覆盖更少：`mediationAbExperiments` 资源在 v1 完全不存在。
 
-## 2. `mediationGroups.list` 的 filter 限制
+## 2. v1beta `mediationGroups.list` 的 filter 限制
 
 服务端 `filter` 仅支持以下三个字段：
 
@@ -55,7 +54,7 @@ AdMob v1beta 官方 discovery 文档列出了以下 `updateMask` 路径，**尚�
 
 请求体中 `mediationGroupLines` 的键与 mask 中的 `line_id` 必须一致。修改已有线路时用实际 ID，新增线路时每条用不同的负整数作为占位 ID，如 `"-1"`、`"-2"`。
 
-下面的示例只将一条已有 `MANUAL` 线路的 CPM 调为 1.50 美元。
+下面的示例预览将一条已有 `MANUAL` 线路的 CPM 调为 1.50 美元的请求。向用户展示并取得确认后再传 `dry_run=False` 执行。
 
 ```python
 update_mediation_group(
@@ -113,3 +112,45 @@ update_mediation_group(
 - `adUnitMappings`：`create`, `batchCreate`
 
 只有 readonly token 时调写接口会报 `403 insufficient_scopes`。换 scope 重跑 `auth_flow.py` 重新授权。
+
+## 8. v1alpha 的瀑布流与中介组
+
+本节依据 AdMob v1alpha discovery 文档（revision `20261216`）。客户端库只内置 v1 和 v1beta 文档，v1alpha 使用 `static_discovery=False` 动态获取公开文档。仅在本地预览时不会构建客户端。
+
+**验证范围**　已有一个账户实测 `mediationGroups.list` 和 `adMobNetworkWaterfallAdUnits.list` 能返回数据，已有中介组包含 `targeting.customTargetingExpression`。所有 v1alpha 写入（包括删除的服务端预检）都只做过离线请求测试，尚未在真实账户上验证。
+
+### 中介组回读和定向
+
+`get_mediation_group` 通过 `mediationGroups.list` 和 `IN(MEDIATION_GROUP_ID, "0000000000000001")` 回读指定组，不裁剪 `mediationGroupLines` 或 `targeting`。只接受纯数字 ID，找不到时返回错误。
+
+`create_mediation_group` 和 `update_mediation_group` 默认仍用 v1beta。指定 `api_version="v1alpha"` 才能使用 `targeting.customTargetingExpression`。下面的请求体片段匹配自定义键 `region` 的值 `north`。
+
+```json
+{
+  "targeting": {
+    "customTargetingExpression": {
+      "expressions": [{
+        "key": "region",
+        "valueExpressions": [{"operatorType": "IN", "valueType": "STRING", "stringValues": ["north"]}]
+      }]
+    }
+  }
+}
+```
+
+v1alpha 的 `mediationGroups.patch` 文档列出了第三节的线路路径和 `targeting.ad_unit_ids`，未列出自定义定向的专用 mask。预览的 `request` 包含指定的 `updateMask`，实际 PATCH 把它放在查询参数中。Mediation Pro 的用户价值分层和中介组优先级均没有对应字段。中介组仍无删除接口。
+
+### 批量管理瀑布流广告单元
+
+- `list_waterfall_ad_units` 逐页按 `appId` 精确匹配、按 `displayName` 忽略大小写匹配子串。`max_items` 统计过滤后的命中项。
+- `batch_create_waterfall_ad_units` 接受 1–100 个 `AdMobNetworkWaterfallAdUnit` 对象。工具为每个 `requests[]` 项填入 `parent` 和 `adMobNetworkWaterfallAdUnit`。指定 `mappingSetting.primaryAdUnitId` 后，广告单元可能创建成功但映射失败，须检查返回的 `mappingSetting.adUnitMappingId`。
+- `batch_update_waterfall_ad_units` 由工具限制每批最多 100 项。每项的 `name` 须为本账户下的 `accounts/{publisherId}/adMobNetworkWaterfallAdUnits/{id}`。整批共用请求体顶层的 `updateMask`，支持 `display_name`、`cpm_floor_settings`、`cpm_floor_settings.global_floor_micros` 和 `cpm_floor_settings.region_cpm_floors`。空 mask 会替换整个对象，工具会拒绝。
+- 瀑布流广告单元没有删除接口。`adUnits.batchDelete` 仅适用于标准广告单元。
+
+### 预览、测试数据清理与失败回读
+
+创建标准广告单元、创建或更新中介组、批量创建或更新瀑布流广告单元均默认在本地预览，无需凭据。先向用户展示请求并取得确认，再以 `dry_run=False` 执行。
+
+`batch_delete_ad_units` 只用于清理测试数据。传入完整 `adUnitId` 的 JSON 数组。每次先列出账户的标准广告单元，任何 ID 未知或 `displayName` 不含区分大小写的 `_DELETE_ME` 都会阻止整批删除。默认发送 `dryRun: true` 做服务端校验，用户确认后传 `dry_run=False` 才会发送 `dryRun: false`。
+
+批量写入超时或收到 5xx 后可能已部分或全部成功，禁止自动重试。先用 `list_waterfall_ad_units` 或 `list_ad_units` 回读，核对结果后再决定是否需要补写。

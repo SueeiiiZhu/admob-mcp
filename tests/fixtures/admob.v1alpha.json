@@ -1,0 +1,980 @@
+{
+  "name": "admob",
+  "version": "v1alpha",
+  "revision": "20261216",
+  "id": "admob:v1alpha",
+  "rootUrl": "https://admob.googleapis.com/",
+  "servicePath": "",
+  "parameters": {
+    "alt": {
+      "description": "Data format for response.",
+      "type": "string",
+      "enumDescriptions": [
+        "Responses with Content-Type of application/json",
+        "Media download with context-dependent Content-Type",
+        "Responses with Content-Type of application/x-protobuf"
+      ],
+      "location": "query",
+      "enum": [
+        "json",
+        "media",
+        "proto"
+      ],
+      "default": "json"
+    }
+  },
+  "resources": {
+    "accounts": {
+      "resources": {
+        "mediationGroups": {
+          "methods": {
+            "list": {
+              "httpMethod": "GET",
+              "parameters": {
+                "filter": {
+                  "type": "string",
+                  "description": "The filter string that uses [EBNF grammar syntax](https://google.aip.dev/assets/misc/ebnf-filtering.txt). Possible fields to filter by are: - \"AD_SOURCE_IDS\" - \"AD_UNIT_IDS\" - \"APP_IDS\" - \"DISPLAY_NAME\" - \"FORMAT\" - \"MEDIATION_GROUP_ID\" - \"PLATFORM\" - \"STATE\" - \"TARGETED_REGION_CODES\" Possible filter functions are: - `IN`: Used to filter fields that represent a singleton including \"MEDIATION_GROUP_ID\", \"DISPLAY_NAME\", \"STATE\", \"PLATFORM\", and \"FORMAT\". - `CONTAINS_ANY`: Used to filter fields that represent a collection including \"AD_SOURCE_IDS\", \"AD_UNIT_IDS\", \"APP_IDS\", and \"TARGETED_REGION_CODES\". The filter functions can be added together using `AND`. `OR` functionality is not supported. Example: filter: IN(DISPLAY_NAME, \"Test Group 1\", \"Test Group 2\") AND IN(PLATFORM, \"ANDROID\") AND CONTAINS_ANY(AD_SOURCE_IDS, \"5450213213286189855\")",
+                  "location": "query"
+                },
+                "parent": {
+                  "description": "Required. Resource name of the account to list mediation groups for. Example: accounts/pub-9876543210987654",
+                  "required": true,
+                  "type": "string",
+                  "pattern": "^accounts/[^/]+$",
+                  "location": "path"
+                },
+                "pageToken": {
+                  "description": "The value returned by the last `ListMediationGroupsResponse`; indicates that this is a continuation of a prior `ListMediationGroups` call, and that the system should return the next page of data.",
+                  "type": "string",
+                  "location": "query"
+                },
+                "pageSize": {
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "The maximum number of mediation groups to return. If unspecified or 0, at most 10,000 mediation groups will be returned. The maximum value is 20,000; values above 20,000 will be coerced to 20,000.",
+                  "location": "query"
+                }
+              },
+              "flatPath": "v1alpha/accounts/{accountsId}/mediationGroups",
+              "parameterOrder": [
+                "parent"
+              ],
+              "description": "List mediation groups under the specified AdMob account. This method has limited access. If you see a 403 permission denied error, please reach out to your account manager for access.",
+              "id": "admob.accounts.mediationGroups.list",
+              "scopes": [
+                "https://www.googleapis.com/auth/admob.readonly"
+              ],
+              "response": {
+                "$ref": "ListMediationGroupsResponse"
+              },
+              "path": "v1alpha/{+parent}/mediationGroups"
+            },
+            "create": {
+              "path": "v1alpha/{+parent}/mediationGroups",
+              "id": "admob.accounts.mediationGroups.create",
+              "parameters": {
+                "parent": {
+                  "pattern": "^accounts/[^/]+$",
+                  "location": "path",
+                  "type": "string",
+                  "required": true,
+                  "description": "Required. The parent which owns the mediation group. Format: accounts/{publisher_id}"
+                }
+              },
+              "request": {
+                "$ref": "MediationGroup"
+              },
+              "httpMethod": "POST",
+              "description": "Create a mediation group under the specific AdMob account. This method has limited access. If you see a 403 permission denied error, please reach out to your account manager for access.",
+              "flatPath": "v1alpha/accounts/{accountsId}/mediationGroups",
+              "response": {
+                "$ref": "MediationGroup"
+              },
+              "parameterOrder": [
+                "parent"
+              ]
+            },
+            "patch": {
+              "id": "admob.accounts.mediationGroups.patch",
+              "description": "Update the specified mediation group under the specified AdMob account. This method has limited access. If you see a 403 permission denied error, please reach out to your account manager for access.",
+              "response": {
+                "$ref": "MediationGroup"
+              },
+              "request": {
+                "$ref": "MediationGroup"
+              },
+              "parameters": {
+                "updateMask": {
+                  "description": "List of mediation group fields to be updated. Updates to repeated fields such as items in a list will fully replace the existing value(s) with the new value(s). Updates to individual values in a map can be done by indexing by the key. The following field masks are supported for mediation group updates: - \"mediation_group_lines[\\\"{mediation_group_line_id}\\\"]\" clang-format off - \"mediation_group_lines[\\\"{mediation_group_line_id}\\\"].ad_unit_mappings[\\\"{ad_unit_id}\\\"]\" clang-format on - \"mediation_group_lines[\\\"{mediation_group_line_id}\\\"].cpm_micros\" - \"mediation_group_lines[\\\"{mediation_group_line_id}\\\"].cpm_mode\" - \"mediation_group_lines[\\\"{mediation_group_line_id}\\\"].state\" - \"mediation_group_lines[\\\"{mediation_group_line_id}\\\"].display_name\" - \"targeting.ad_unit_ids\" To update a mediation group with a new mediation group line, use a distinct negative number for the \"mediation_group_line_id\". For Example: update_mask { paths: \"mediation_group_lines[\\\"123456789012345\\\"].cpm_micros\" }",
+                  "type": "string",
+                  "location": "query",
+                  "format": "google-fieldmask"
+                },
+                "name": {
+                  "pattern": "^accounts/[^/]+/mediationGroups/[^/]+$",
+                  "required": true,
+                  "type": "string",
+                  "description": "Resource name for this mediation group. Format is: accounts/{publisher_id}/mediationGroups/{mediation_group_id} Example: accounts/pub-9876543210987654/mediationGroups/0123456789",
+                  "location": "path"
+                }
+              },
+              "httpMethod": "PATCH",
+              "parameterOrder": [
+                "name"
+              ],
+              "path": "v1alpha/{+name}",
+              "flatPath": "v1alpha/accounts/{accountsId}/mediationGroups/{mediationGroupsId}"
+            }
+          }
+        },
+        "adMobNetworkWaterfallAdUnits": {
+          "methods": {
+            "list": {
+              "description": "List the AdMob Network Waterfall ad unit(s) under the specified AdMob account.",
+              "flatPath": "v1alpha/accounts/{accountsId}/adMobNetworkWaterfallAdUnits",
+              "id": "admob.accounts.adMobNetworkWaterfallAdUnits.list",
+              "response": {
+                "$ref": "ListAdMobNetworkWaterfallAdUnitsResponse"
+              },
+              "httpMethod": "GET",
+              "parameters": {
+                "pageSize": {
+                  "format": "int32",
+                  "description": "The maximum number of ad units to return. If unspecified or 0, at most 10,000 ad units will be returned. The maximum value is 20,000; values above 20,000 will be coerced to 20,000.",
+                  "location": "query",
+                  "type": "integer"
+                },
+                "pageToken": {
+                  "location": "query",
+                  "type": "string",
+                  "description": "The value returned by the last `ListAdMobNetworkWaterfallAdUnitsResponse`; indicates that this is a continuation of a prior `ListAdMobNetworkWaterfallAdUnits` call, and that the system should return the next page of data."
+                },
+                "parent": {
+                  "location": "path",
+                  "type": "string",
+                  "required": true,
+                  "pattern": "^accounts/[^/]+$",
+                  "description": "Required. The AdMob account which owns this single AdMob Network Waterfall ad unit. Format: accounts/{publisher_id} See https://support.google.com/admob/answer/2784578 for instructions on how to find your AdMob publisher ID."
+                }
+              },
+              "scopes": [
+                "https://www.googleapis.com/auth/admob.readonly"
+              ],
+              "parameterOrder": [
+                "parent"
+              ],
+              "path": "v1alpha/{+parent}/adMobNetworkWaterfallAdUnits"
+            },
+            "batchCreate": {
+              "response": {
+                "$ref": "BatchCreateAdMobNetworkWaterfallAdUnitsResponse"
+              },
+              "parameterOrder": [
+                "parent"
+              ],
+              "request": {
+                "$ref": "BatchCreateAdMobNetworkWaterfallAdUnitsRequest"
+              },
+              "path": "v1alpha/{+parent}/adMobNetworkWaterfallAdUnits:batchCreate",
+              "parameters": {
+                "parent": {
+                  "required": true,
+                  "description": "Required. The account where the AdMob Network Waterfall ad unit will be created. Example: accounts/pub-9876543210987654",
+                  "location": "path",
+                  "type": "string",
+                  "pattern": "^accounts/[^/]+$"
+                }
+              },
+              "httpMethod": "POST",
+              "id": "admob.accounts.adMobNetworkWaterfallAdUnits.batchCreate",
+              "description": "Batch create operation for AdMob Network Waterfall ad unit.",
+              "flatPath": "v1alpha/accounts/{accountsId}/adMobNetworkWaterfallAdUnits:batchCreate"
+            },
+            "batchUpdate": {
+              "request": {
+                "$ref": "BatchUpdateAdMobNetworkWaterfallAdUnitsRequest"
+              },
+              "response": {
+                "$ref": "BatchUpdateAdMobNetworkWaterfallAdUnitsResponse"
+              },
+              "path": "v1alpha/{+parent}/adMobNetworkWaterfallAdUnits:batchUpdate",
+              "httpMethod": "POST",
+              "flatPath": "v1alpha/accounts/{accountsId}/adMobNetworkWaterfallAdUnits:batchUpdate",
+              "parameters": {
+                "parent": {
+                  "pattern": "^accounts/[^/]+$",
+                  "location": "path",
+                  "type": "string",
+                  "description": "Required. Resource name of the account to update AdMob Network Waterfall ad unit of. Example: accounts/pub-9876543210987654",
+                  "required": true
+                }
+              },
+              "description": "Batch update operation for AdMob Network Waterfall ad unit.",
+              "parameterOrder": [
+                "parent"
+              ],
+              "id": "admob.accounts.adMobNetworkWaterfallAdUnits.batchUpdate"
+            }
+          }
+        },
+        "adUnits": {
+          "methods": {
+            "list": {
+              "description": "List the ad units under the specified AdMob account.",
+              "flatPath": "v1alpha/accounts/{accountsId}/adUnits",
+              "id": "admob.accounts.adUnits.list",
+              "parameters": {
+                "pageToken": {
+                  "description": "The value returned by the last `ListAdUnitsResponse`; indicates that this is a continuation of a prior `ListAdUnits` call, and that the system should return the next page of data.",
+                  "type": "string",
+                  "location": "query"
+                },
+                "parent": {
+                  "required": true,
+                  "type": "string",
+                  "pattern": "^accounts/[^/]+$",
+                  "location": "path",
+                  "description": "Required. Resource name of the account to list ad units for. Example: accounts/pub-9876543210987654"
+                },
+                "pageSize": {
+                  "location": "query",
+                  "type": "integer",
+                  "format": "int32",
+                  "description": "The maximum number of ad units to return. If unspecified or 0, at most 10,000 ad units will be returned. The maximum value is 20,000; values above 20,000 will be coerced to 20,000."
+                }
+              },
+              "scopes": [
+                "https://www.googleapis.com/auth/admob.readonly"
+              ],
+              "response": {
+                "$ref": "ListAdUnitsResponse"
+              },
+              "httpMethod": "GET",
+              "parameterOrder": [
+                "parent"
+              ],
+              "path": "v1alpha/{+parent}/adUnits"
+            },
+            "batchDelete": {
+              "flatPath": "v1alpha/accounts/{accountsId}/adUnits:batchDelete",
+              "description": "Deletes a batch of standard ad units under the specified AdMob account.",
+              "parameterOrder": [
+                "parent"
+              ],
+              "parameters": {
+                "parent": {
+                  "pattern": "^accounts/[^/]+$",
+                  "description": "Required. Resource name of the account to create the specified ad unit for. Example: accounts/pub-9876543210987654",
+                  "required": true,
+                  "type": "string",
+                  "location": "path"
+                }
+              },
+              "httpMethod": "POST",
+              "request": {
+                "$ref": "BatchDeleteAdUnitsRequest"
+              },
+              "id": "admob.accounts.adUnits.batchDelete",
+              "response": {
+                "$ref": "Empty"
+              },
+              "path": "v1alpha/{+parent}/adUnits:batchDelete"
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemas": {
+    "ListMediationGroupsResponse": {
+      "properties": {
+        "nextPageToken": {
+          "description": "If not empty, indicates that there may be more mediation groups for the request; this value should be passed in a new `ListMediationGroupsRequest`.",
+          "type": "string"
+        },
+        "mediationGroups": {
+          "items": {
+            "$ref": "MediationGroup"
+          },
+          "description": "The resulting mediation groups for the requested account.",
+          "type": "array"
+        }
+      },
+      "id": "ListMediationGroupsResponse",
+      "description": "Response for the mediation groups list request.",
+      "type": "object"
+    },
+    "MediationGroup": {
+      "description": "Describes an AdMob Mediation group.",
+      "properties": {
+        "mediationAbExperimentState": {
+          "enum": [
+            "EXPERIMENT_STATE_UNSPECIFIED",
+            "RUNNING",
+            "NOT_RUNNING"
+          ],
+          "enumDescriptions": [
+            "Default value for an unset field. Do not use.",
+            "The mediation group has an experiment in the RUNNING state.",
+            "There is no experiment in the RUNNING state in the mediation group."
+          ],
+          "readOnly": true,
+          "type": "string",
+          "description": "Output only. The state of the mediation a/b experiment that belongs to this mediation group."
+        },
+        "name": {
+          "description": "Resource name for this mediation group. Format is: accounts/{publisher_id}/mediationGroups/{mediation_group_id} Example: accounts/pub-9876543210987654/mediationGroups/0123456789",
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "description": "The status of the mediation group. Only enabled mediation groups will be served.",
+          "enumDescriptions": [
+            "Default value for an unset field. Do not use.",
+            "The mediation group is active and used to serve ads or to collect stats.",
+            "The mediation group has been disabled and is no longer serving ads or collecting stats. Disabled mediation groups can be re-enabled."
+          ],
+          "enum": [
+            "STATE_UNSPECIFIED",
+            "ENABLED",
+            "DISABLED"
+          ]
+        },
+        "targeting": {
+          "description": "Set of criteria targeted by this mediation group, such as ad units and geo locations.",
+          "$ref": "MediationGroupTargeting"
+        },
+        "mediationGroupLines": {
+          "description": "The mediation lines used for serving for this mediation group. Key is the ID of the mediation group line. For creation, use distinct negative values as placeholder.",
+          "additionalProperties": {
+            "$ref": "MediationGroupMediationGroupLine"
+          },
+          "type": "object"
+        },
+        "biddingEcpmFloorSettings": {
+          "description": "Optional. The bidding ecpm floor settings for the mediation group. This floor applies to all bidders if set & enabled. When enablement is set to false, the floor value will be cleared.",
+          "$ref": "BiddingEcpmFloorSettings"
+        },
+        "displayName": {
+          "description": "User provided name for the mediation group. The maximum length allowed is 120 characters.",
+          "type": "string"
+        },
+        "mediationGroupId": {
+          "description": "The ID of the mediation group. Example: \"0123456789\". This is a read only property.",
+          "type": "string"
+        }
+      },
+      "id": "MediationGroup",
+      "type": "object"
+    },
+    "MediationGroupTargeting": {
+      "properties": {
+        "platform": {
+          "type": "string",
+          "description": "Describes the platform of the app. Examples: \"IOS\", \"ANDROID\"."
+        },
+        "targetedRegionCodes": {
+          "type": "array",
+          "description": "The Unicode country/region code (CLDR) of a location, such as \"US\". Unset if this mediation group targets all available regions. For more information, see http://www.unicode.org/reports/tr35/#unicode_region_subtag.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "excludedRegionCodes": {
+          "items": {
+            "type": "string"
+          },
+          "description": "The Unicode country/region code (CLDR) of a location, such as \"US\". Unset if this mediation group does not exclude any region.",
+          "type": "array"
+        },
+        "customTargetingExpression": {
+          "description": "Custom Targeting Expressions.",
+          "$ref": "MediationGroupTargetingCustomTargetingExpression"
+        },
+        "format": {
+          "type": "string",
+          "description": "Ad format targeted by this mediation group. Examples: \"BANNER\", \"NATIVE\"."
+        },
+        "adUnitIds": {
+          "items": {
+            "type": "string"
+          },
+          "description": "Ad units targeted by this mediation group. Example: \"ca-app-pub-1234/8790\".",
+          "type": "array"
+        },
+        "idfaTargeting": {
+          "enum": [
+            "IDFA_TARGETING_UNSPECIFIED",
+            "ALL",
+            "AVAILABLE",
+            "NOT_AVAILABLE"
+          ],
+          "type": "string",
+          "description": "The parameter can be used to target ad requests based on the availability of the IDFA. If set to ALL, the mediation group applies to all ad requests (with or without IDFA). If set to AVAILABLE, the mediation group applies to ad requests with IDFA. If set to NOT_AVAILABLE, the mediation group applies to ad requests without IDFA. Doesn't need to be specified for an ANDROID device.",
+          "enumDescriptions": [
+            "Default value. This value is unused.",
+            "All the devices are targeted, regardless of IDFA availability.",
+            "Only the devices with IDFA availability are targeted.",
+            "Only the devices without IDFA availability are targeted."
+          ]
+        }
+      },
+      "type": "object",
+      "id": "MediationGroupTargeting",
+      "description": "Set of criteria targeted by this mediation group. For example, a mediation group can target specific ad unit IDs, platform, format and geo location."
+    },
+    "MediationGroupTargetingCustomTargetingExpression": {
+      "type": "object",
+      "properties": {
+        "expressions": {
+          "type": "array",
+          "description": "Required. There can be up to 5 expressions all of which should be true for matching.",
+          "items": {
+            "$ref": "MediationGroupTargetingCustomTargetingExpressionExpression"
+          }
+        }
+      },
+      "description": "Custom key values to target. There can be up to 5 values for a key and a total of 5 keys can be part of the custom key values targeting expression. For example: { \"display_name\": \"My MediationGroup with custom targeting exp\", \"state\": \"ENABLED\", \"targeting\": { \"platform\": \"ANDROID\", \"format\": \"BANNER\", \"ad_unit_ids\": [\"ca-app-pub-{pub-code}/123456789\"], \"custom_targeting_expression\": { \"expressions\": [ { \"key\": \"boroughs\", \"value_expressions\": [ { \"operator_type\": \"IN\", \"value_type\": \"STRING\", \"string_values\": [\"brooklyn\", \"queens\"] } ] }, { \"key\": \"street\", \"value_expressions\": [ { \"operator_type\": \"IN\", \"value_type\": \"STRING\", \"string_values\": [\"second\", \"fifth\"] } ] } ] } } }",
+      "id": "MediationGroupTargetingCustomTargetingExpression"
+    },
+    "MediationGroupTargetingCustomTargetingExpressionExpression": {
+      "description": "A combination of operatorType, key and value which define the criteria for matching this custom key val expressions.",
+      "properties": {
+        "key": {
+          "description": "Required. Custom key provided by publisher. Only alphanumeric [0-9a-zA-Z] characters are allowed, with a maximum length of 100. Example \"Country\"",
+          "type": "string"
+        },
+        "valueExpressions": {
+          "description": "Required. Value expression containing an operator and a collection of values.",
+          "items": {
+            "$ref": "MediationGroupTargetingCustomTargetingExpressionValueExpression"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object",
+      "id": "MediationGroupTargetingCustomTargetingExpressionExpression"
+    },
+    "MediationGroupTargetingCustomTargetingExpressionValueExpression": {
+      "properties": {
+        "stringValues": {
+          "description": "Required. String values.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "operatorType": {
+          "enum": [
+            "OPERATOR_TYPE_UNSPECIFIED",
+            "IN"
+          ],
+          "description": "Required. OperatorType such as EQUALS.",
+          "type": "string",
+          "enumDescriptions": [
+            "UNKNOWN/UNSPECIFIED.",
+            "IN"
+          ]
+        },
+        "valueType": {
+          "description": "Required. Value type, currently only STRING is supported.",
+          "enum": [
+            "VALUE_TYPE_UNSPECIFIED",
+            "STRING"
+          ],
+          "enumDescriptions": [
+            "UNKNOWN/UNSPECIFIED.",
+            "STRING"
+          ],
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "id": "MediationGroupTargetingCustomTargetingExpressionValueExpression",
+      "description": "Value Expressions containing the detail of the values."
+    },
+    "MediationGroupMediationGroupLine": {
+      "id": "MediationGroupMediationGroupLine",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "type": "string",
+          "description": "User-provided label for this mediation line. The maximum length allowed is 255 characters."
+        },
+        "cpmMode": {
+          "type": "string",
+          "enum": [
+            "CPM_MODE_UNSPECIFIED",
+            "LIVE",
+            "MANUAL",
+            "ANO"
+          ],
+          "enumDescriptions": [
+            "Default value for an unset field. Do not use.",
+            "CPM is calculated per ad request based on the ad auction.",
+            "CPM is set by the user manually.",
+            "CPM is retrieved from the ad network using the publisher specified credentials. Output only."
+          ],
+          "description": "Indicates how the CPM for this mediation line is provided. Note that `MANUAL` and `LIVE` are the only fully-supported mode at the moment. Please use the AdMob UI (https://admob.google.com) if you wish to create or update to other cpm modes."
+        },
+        "experimentVariant": {
+          "description": "Output only. The Mediation A/B experiment variant to which the mediation group line belongs to.",
+          "type": "string",
+          "enum": [
+            "VARIANT_UNSPECIFIED",
+            "VARIANT_A",
+            "VARIANT_B",
+            "ORIGINAL"
+          ],
+          "enumDescriptions": [
+            "Default value for an unset field. Do not use.",
+            "The mediation group line belongs to the variant A.",
+            "The mediation group line belongs to the variant B.",
+            "The mediation group line isn't a part of an experiment."
+          ],
+          "readOnly": true
+        },
+        "adUnitMappings": {
+          "description": "References of the ad unit mappings for each ad unit associated with this mediation line. Key is the ad unit ID, value is resource name of the ad unit mapping. For mediation lines where the ad source id is the AdMob Network, ad unit mappings will be ignored.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "description": "The 16 digit ID for this mediation line e.g. 0123456789012345. When creating a new mediation group line, use a distinct negative integer as the ID place holder.",
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enumDescriptions": [
+            "Default value for an unset field. Do not use.",
+            "The mediation group line is active and used to serve ads.",
+            "The mediation group line has been disabled and is no longer served. Disabled mediation group lines can be re-enabled.",
+            "The mediation group line will be removed and no longer served. Removed mediation group lines can not be re-enabled and will no longer be visible. This is an input only field."
+          ],
+          "enum": [
+            "STATE_UNSPECIFIED",
+            "ENABLED",
+            "DISABLED",
+            "REMOVED"
+          ],
+          "description": "The status of the mediation group line. Only enabled mediation group lines will be served."
+        },
+        "adSourceId": {
+          "type": "string",
+          "description": "The ID of the ad source this mediation line is associated with."
+        },
+        "cpmMicros": {
+          "type": "string",
+          "format": "int64",
+          "description": "The CPM for this allocation line. $0.01 is the minimum allowed amount. For LIVE CPM modes, the default amount is $0.01. This value is ignored if `cpm_mode` is `LIVE`. **Warning:** \"USD\" is the only supported currency at the moment. The unit is in micros."
+        }
+      },
+      "description": "Settings for an ad network used by a mediation group."
+    },
+    "BiddingEcpmFloorSettings": {
+      "properties": {
+        "floorEnabled": {
+          "type": "boolean",
+          "description": "Required. Whether the bidding ecpm (auction) floor is enabled."
+        },
+        "cpmMicros": {
+          "format": "int64",
+          "type": "string",
+          "description": "Optional. The monetary value of the ecpm floor in USD micro units. REQUIRED if floor_enabled is being set to true."
+        }
+      },
+      "description": "Stores the bidding ecpm floor setting and its applicability.",
+      "type": "object",
+      "id": "BiddingEcpmFloorSettings"
+    },
+    "ListAdMobNetworkWaterfallAdUnitsResponse": {
+      "description": "Response containing the AdMob Network Waterfall ad unit(s) specified in the list request.",
+      "properties": {
+        "adMobNetworkWaterfallAdUnits": {
+          "items": {
+            "$ref": "AdMobNetworkWaterfallAdUnit"
+          },
+          "type": "array",
+          "description": "The resulting AdMob Network Waterfall ad unit(s) to be returned for the specified account."
+        },
+        "nextPageToken": {
+          "description": "If not empty, indicates that there may be more AdMob Network Waterfall ad unit(s) for the request; this value should be passed in a new `ListAdMobNetworkWaterfallAdUnitsRequest`.",
+          "type": "string"
+        }
+      },
+      "id": "ListAdMobNetworkWaterfallAdUnitsResponse",
+      "type": "object"
+    },
+    "AdMobNetworkWaterfallAdUnit": {
+      "description": "Describes an AdMob network waterfall ad unit.",
+      "type": "object",
+      "id": "AdMobNetworkWaterfallAdUnit",
+      "properties": {
+        "adTypes": {
+          "type": "array",
+          "description": "Ad media type supported by this ad unit. Possible values are: - \"RICH_MEDIA\": Text, image, and other non-video media. Does not support REWARDED or REWARDED_INTERSTITIAL formats. - \"TEXT\": Text media. Ignored if \"RICH_MEDIA\" is also specified. Does not support REWARDED or REWARDED_INTERSTITIAL formats. - \"IMAGE\": Image media. Ignored if \"RICH_MEDIA\" is also specified. - \"VIDEO\": Video media.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "description": "The name of the AdMob network waterfall ad unit. Format is: accounts/{publisherId}/adMobNetworkWaterfallAdUnits/{adMobNetworkWaterfallAdUnitId} Example: accounts/pub-9876543210987654/adMobNetworkWaterfallAdUnits/0123456789",
+          "type": "string"
+        },
+        "cpmFloorSettings": {
+          "description": "CPM floor settings for this ad unit.",
+          "$ref": "AdMobNetworkWaterfallAdUnitManualCpmFloorSettings"
+        },
+        "appId": {
+          "description": "Immutable. The unique ID of the mobile application. The externally visible ID of the app which can be used to integrate with AdMob. Example: ca-app-pub-9876543210987654~0123456789",
+          "type": "string"
+        },
+        "mappingSetting": {
+          "$ref": "AdMobNetworkWaterfallAdUnitMappingSetting",
+          "description": "Immutable. Specifies the relationship between this AdMob network waterfall ad unit and the primary standard AdMob ad unit that this AdMob network waterfall ad unit should be associated with. This is only relevant for creation request. If specified, an `AdUnitMapping` instance will be automatically created to establish such mapping relationship."
+        },
+        "displayName": {
+          "description": "The display name of the AdMob network waterfall ad unit. The maximum length allowed is 80 characters.",
+          "type": "string"
+        },
+        "admobNetworkWaterfallAdUnitId": {
+          "description": "Immutable. The ID of the AdMob network waterfall ad unit. Example: ca-app-pub-9876543210987654/0123456789",
+          "type": "string"
+        },
+        "format": {
+          "enumDescriptions": [
+            "Unspecified ad format type.",
+            "Banner format type.",
+            "Interstitial format type.",
+            "Native format type.",
+            "Rewarded format type.",
+            "Rewarded interstitial format type.",
+            "App open format type."
+          ],
+          "enum": [
+            "FORMAT_UNSPECIFIED",
+            "BANNER",
+            "INTERSTITIAL",
+            "NATIVE",
+            "REWARDED",
+            "REWARDED_INTERSTITIAL",
+            "APP_OPEN"
+          ],
+          "description": "Immutable. The format type of the AdMob network waterfall ad unit.",
+          "type": "string"
+        }
+      }
+    },
+    "AdMobNetworkWaterfallAdUnitManualCpmFloorSettings": {
+      "description": "Manual CPM floor settings for this ad unit.",
+      "type": "object",
+      "id": "AdMobNetworkWaterfallAdUnitManualCpmFloorSettings",
+      "properties": {
+        "globalFloorMicros": {
+          "type": "string",
+          "format": "int64",
+          "description": "Global CPM floor value which will be applied to all requests to the AdMob Network. If region-specific CPMs are specified, those will take precedence over this value. **Warning:** Value is in \"USD\" and will be rounded to the nearest $0.01."
+        },
+        "regionCpmFloors": {
+          "description": "Region-specific CPM floors. Takes precedence over the [global_floor_micros] CPM floor for the specified regions",
+          "items": {
+            "$ref": "AdMobNetworkWaterfallAdUnitManualCpmFloorSettingsRegionCpmFloor"
+          },
+          "type": "array"
+        }
+      }
+    },
+    "AdMobNetworkWaterfallAdUnitManualCpmFloorSettingsRegionCpmFloor": {
+      "description": "A region-specific CPM floor.",
+      "id": "AdMobNetworkWaterfallAdUnitManualCpmFloorSettingsRegionCpmFloor",
+      "properties": {
+        "regionFloorMicros": {
+          "format": "int64",
+          "type": "string",
+          "description": "CPM floor value which will be applied to this region. **Warning:** Value is in \"USD\" and will be rounded to the nearest $0.01."
+        },
+        "regionCode": {
+          "description": "The Unicode country/region code (CLDR) of a location, such as \"US\". Specifies the country/region this CPM floor applies to. For more information, see http://www.unicode.org/reports/tr35/#unicode_region_subtag.",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "AdMobNetworkWaterfallAdUnitMappingSetting": {
+      "id": "AdMobNetworkWaterfallAdUnitMappingSetting",
+      "type": "object",
+      "description": "Defines the mapping relationship with a standard ad unit.",
+      "properties": {
+        "primaryAdUnitId": {
+          "description": "Immutable. Standard AdMob ad unit. As part of create request, both ad unit ID and ad unit fragment ID are accepted, for example \"ca-app-pub-123/123123123\" or \"123123123\". In the response, the format is always: \"ca-app-pub-123/123123123\"",
+          "type": "string"
+        },
+        "adUnitMappingId": {
+          "type": "string",
+          "description": "Output only. Ad unit mapping ID for the AdMob Network waterfall ad unit and associated primary/standard AdMob ad unit. This is a read only field. Example format is: accounts/pub-123/adUnits/1234567890/adUnitMappings/1938609299 where 1938609299 is the actual ID. If specifying primaryAdUnitId when using the accounts.adMobNetworkWaterfallAdUnits.batchCreate method, there's a rare case of partial failure where AdMobNetworkWaterfallAdUnits may be successfully created but something goes wrong while creating ad unit mappings. If this happens, adUnitMappingId will be empty. In such cases, it is recommended to use the accounts.adUnitMappings.batchCreate method to create the mappings separately.",
+          "readOnly": true
+        }
+      }
+    },
+    "BatchCreateAdMobNetworkWaterfallAdUnitsResponse": {
+      "description": "Response containing a batch of created AdMob Network Waterfall ad unit.",
+      "type": "object",
+      "id": "BatchCreateAdMobNetworkWaterfallAdUnitsResponse",
+      "properties": {
+        "adMobNetworkWaterfallAdUnits": {
+          "description": "The AdMob Network Waterfall ad unit created for the requested account.",
+          "items": {
+            "$ref": "AdMobNetworkWaterfallAdUnit"
+          },
+          "type": "array"
+        }
+      }
+    },
+    "BatchCreateAdMobNetworkWaterfallAdUnitsRequest": {
+      "properties": {
+        "requests": {
+          "items": {
+            "$ref": "CreateAdMobNetworkWaterfallAdUnitRequest"
+          },
+          "description": "Required. The request message specifying the AdMob Network Waterfall ad unit(s) to create. A maximum of 100 AdMob Network Waterfall ad unit(s) can be created in a batch.",
+          "type": "array"
+        }
+      },
+      "id": "BatchCreateAdMobNetworkWaterfallAdUnitsRequest",
+      "description": "Request to batch create AdMob Network Waterfall ad unit(s).",
+      "type": "object"
+    },
+    "CreateAdMobNetworkWaterfallAdUnitRequest": {
+      "id": "CreateAdMobNetworkWaterfallAdUnitRequest",
+      "description": "Request to create a single AdMob Network Waterfall ad unit under the specified account.",
+      "properties": {
+        "adMobNetworkWaterfallAdUnit": {
+          "description": "Required. The single AdMob Network Waterfall ad unit to create.",
+          "$ref": "AdMobNetworkWaterfallAdUnit"
+        },
+        "parent": {
+          "type": "string",
+          "description": "Required. The AdMob account which owns this single AdMob Network Waterfall ad unit. Format: accounts/{publisher_id} See [instructions](https://support.google.com/admob/answer/2784578) on how to find your publisher ID."
+        }
+      },
+      "type": "object"
+    },
+    "BatchUpdateAdMobNetworkWaterfallAdUnitsRequest": {
+      "properties": {
+        "requests": {
+          "type": "array",
+          "items": {
+            "$ref": "UpdateAdMobNetworkWaterfallAdUnitRequest"
+          },
+          "description": "Required. Individual update requests in the batch."
+        },
+        "updateMask": {
+          "description": "Field mask specifying which fields to update. If empty, the entire resource object is updated. Supported fields paths: - \"display_name\" - \"cpm_floor_settings\" - \"cpm_floor_settings.global_floor_micros\" - \"cpm_floor_settings.region_cpm_floors\"",
+          "format": "google-fieldmask",
+          "type": "string"
+        }
+      },
+      "id": "BatchUpdateAdMobNetworkWaterfallAdUnitsRequest",
+      "type": "object",
+      "description": "Request for BatchUpdateAdMobNetworkWaterfallAdUnits API."
+    },
+    "UpdateAdMobNetworkWaterfallAdUnitRequest": {
+      "type": "object",
+      "id": "UpdateAdMobNetworkWaterfallAdUnitRequest",
+      "properties": {
+        "adMobNetworkWaterfallAdUnit": {
+          "description": "Required. The AdMobNetworkWaterfallAdUnit to be updated.",
+          "$ref": "AdMobNetworkWaterfallAdUnit"
+        },
+        "updateMask": {
+          "description": "Field mask specifying which fields to update. If empty, the entire resource object is updated. Supported fields paths: - \"display_name\" - \"cpm_floor_settings\" - \"cpm_floor_settings.global_floor_micros\" - \"cpm_floor_settings.region_cpm_floors\"",
+          "type": "string",
+          "format": "google-fieldmask"
+        }
+      },
+      "description": "An update request for a singular AdMobNetworkWaterfallAdUnit resource."
+    },
+    "BatchUpdateAdMobNetworkWaterfallAdUnitsResponse": {
+      "properties": {
+        "admobNetworkWaterfallAdUnits": {
+          "items": {
+            "$ref": "AdMobNetworkWaterfallAdUnit"
+          },
+          "description": "Full AdMobNetworkWaterfallAdUnits that were mutated.",
+          "type": "array"
+        }
+      },
+      "type": "object",
+      "description": "Response for BatchUpdateAdMobNetworkWaterfallAdUnits API.",
+      "id": "BatchUpdateAdMobNetworkWaterfallAdUnitsResponse"
+    },
+    "ListAdUnitsResponse": {
+      "properties": {
+        "adUnits": {
+          "description": "The resulting ad units for the requested account.",
+          "items": {
+            "$ref": "AdUnit"
+          },
+          "type": "array"
+        },
+        "nextPageToken": {
+          "description": "If not empty, indicates that there may be more ad units for the request; this value should be passed in a new `ListAdUnitsRequest`.",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "id": "ListAdUnitsResponse",
+      "description": "Response for the ad units list request."
+    },
+    "AdUnit": {
+      "properties": {
+        "adTypes": {
+          "items": {
+            "type": "string"
+          },
+          "description": "Ad media type supported by this ad unit. Possible values as follows: \"RICH_MEDIA\" - Text, image, and other non-video media. \"VIDEO\" - Video media.",
+          "type": "array"
+        },
+        "appId": {
+          "description": "The externally visible ID of the app this ad unit is associated with. Example: ca-app-pub-9876543210987654~0123456789",
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "description": "Resource name for this ad unit. Format is accounts/{publisher_id}/adUnits/{ad_unit_id_fragment} Example: accounts/pub-9876543210987654/adUnits/0123456789"
+        },
+        "rewardSettings": {
+          "description": "Optional. Settings for a rewarded ad unit. This can be set or unset only when the ad_format is \"REWARDED\".",
+          "$ref": "AdUnitRewardSettings"
+        },
+        "adUnitId": {
+          "type": "string",
+          "description": "The externally visible ID of the ad unit which can be used to integrate with AdMob. This is a read only property. Example: ca-app-pub-9876543210987654/0123456789"
+        },
+        "adFormat": {
+          "description": "AdFormat of the ad unit. Possible values are as follows: \"APP_OPEN\" - App Open ad format. \"BANNER\" - Banner ad format. \"BANNER_INTERSTITIAL\" - Legacy format that can be used as either banner or interstitial. This format can no longer be created but can be targeted by mediation groups. \"INTERSTITIAL\" - A full screen ad. Supported ad types are \"RICH_MEDIA\" and \"VIDEO\". \"NATIVE\" - Native ad format. \"REWARDED\" - An ad that, once viewed, gets a callback verifying the view so that a reward can be given to the user. Supported ad types are \"RICH_MEDIA\" (interactive) and video where video can not be excluded. \"REWARDED_INTERSTITIAL\" - Rewarded Interstitial ad format. Only supports video ad type. See https://support.google.com/admob/answer/9884467.",
+          "type": "string"
+        },
+        "refreshRateSettings": {
+          "$ref": "AdUnitRefreshRateSettings",
+          "description": "Optional. The refresh rate settings for the ad unit."
+        },
+        "cpmFloorSettings": {
+          "$ref": "AdUnitCpmFloorSettings",
+          "description": "Optional. CPM floor settings for this ad unit. This field is read-only."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The display name of the ad unit as shown in the AdMob UI, which is provided by the user. The maximum length allowed is 80 characters."
+        }
+      },
+      "type": "object",
+      "id": "AdUnit",
+      "description": "Describes an AdMob ad unit."
+    },
+    "AdUnitRewardSettings": {
+      "description": "Settings for a rewarded ad unit.",
+      "properties": {
+        "unitType": {
+          "type": "string",
+          "description": "Reward item for this ad unit."
+        },
+        "unitAmount": {
+          "description": "Reward amount for this ad unit.",
+          "type": "string",
+          "format": "int64"
+        }
+      },
+      "id": "AdUnitRewardSettings",
+      "type": "object"
+    },
+    "AdUnitRefreshRateSettings": {
+      "id": "AdUnitRefreshRateSettings",
+      "type": "object",
+      "description": "The settings to control the refresh rate of this ad unit. Only applicable to banner format. See https://support.google.com/admob/answer/3245199 for details.",
+      "properties": {
+        "googleOptimizationEnabled": {
+          "description": "If set to true, Google will optimize the refresh rate of this ad unit and the refresh_interval field will be ignored. If set to false and the refresh_interval is not null, the refresh_interval will be used. If set to false and the refresh_interval is null, the refresh rate will be disabled.",
+          "type": "boolean"
+        },
+        "refreshInterval": {
+          "description": "Manually specified refresh rate. Ignored if `google_optimization_enabled` is set to true. Only supports granularity at seconds level. Example: A refresh rate of 40 seconds means a new ad request is generated for the ad unit every 40 seconds.",
+          "type": "string",
+          "format": "google-duration"
+        }
+      }
+    },
+    "AdUnitCpmFloorSettings": {
+      "properties": {
+        "manualCpmFloorSettings": {
+          "$ref": "AdUnitCpmFloorSettingsManualCpmFloorSettings",
+          "description": "Manual CPM floor settings for this ad unit."
+        }
+      },
+      "type": "object",
+      "description": "Settings describing the CPM floor for this ad unit.",
+      "id": "AdUnitCpmFloorSettings"
+    },
+    "AdUnitCpmFloorSettingsManualCpmFloorSettings": {
+      "id": "AdUnitCpmFloorSettingsManualCpmFloorSettings",
+      "description": "Manual CPM floor settings for this ad unit.",
+      "properties": {
+        "globalFloorMicros": {
+          "description": "Global CPM floor value which will be applied to all requests to the AdMob Network. If region-specific CPMs are specified, those will take precedence over this value. **Warning:** Value is in \"USD\" and will be rounded to the nearest $0.01.",
+          "type": "string",
+          "format": "int64"
+        },
+        "regionCpmFloors": {
+          "items": {
+            "$ref": "AdUnitCpmFloorSettingsManualCpmFloorSettingsRegionCpmFloor"
+          },
+          "description": "Region-specific CPM floors. Takes precedence over the [global_floor_micros] CPM floor for the specified regions",
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "AdUnitCpmFloorSettingsManualCpmFloorSettingsRegionCpmFloor": {
+      "properties": {
+        "regionCode": {
+          "description": "The Unicode country/region code (CLDR) of a location, such as \"US\". Specifies the country/region this CPM floor applies to. For more information, see http://www.unicode.org/reports/tr35/#unicode_region_subtag.",
+          "type": "string"
+        },
+        "regionFloorMicros": {
+          "type": "string",
+          "description": "CPM floor value which will be applied to this region. **Warning:** Value is in \"USD\" and will be rounded to the nearest $0.01.",
+          "format": "int64"
+        }
+      },
+      "description": "A region-specific CPM floor.",
+      "id": "AdUnitCpmFloorSettingsManualCpmFloorSettingsRegionCpmFloor",
+      "type": "object"
+    },
+    "BatchDeleteAdUnitsRequest": {
+      "properties": {
+        "adUnitIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Required. A singular ad_unit_id can be of the format: \"ca-app-pub-81234152/5071885\""
+        },
+        "dryRun": {
+          "type": "boolean",
+          "description": "If true, only validates the request without actually deleting the ad unit."
+        }
+      },
+      "id": "BatchDeleteAdUnitsRequest",
+      "type": "object",
+      "description": "Request to delete a batch of standard ad units under the specified account."
+    },
+    "Empty": {
+      "properties": {},
+      "id": "Empty",
+      "description": "A generic empty message that you can re-use to avoid defining duplicated empty messages in your APIs. A typical example is to use it as the request or the response type of an API method. For instance: service Foo { rpc Bar(google.protobuf.Empty) returns (google.protobuf.Empty); }",
+      "type": "object"
+    }
+  }
+}

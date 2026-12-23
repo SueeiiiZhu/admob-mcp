@@ -48,6 +48,28 @@ def _get_account_id(account_id: str = "") -> str:
     return aid
 
 
+def _account_parent(account_id: str) -> str:
+    """在预览或创建客户端之前校验账户资源名。"""
+    from admob_api import _ensure_resource_name
+
+    return _ensure_resource_name(_get_account_id(account_id))
+
+
+def _dry_run(parent: str, api_version: str, method: str, request: dict) -> str:
+    return json.dumps(
+        {
+            "ok": True,
+            "dryRun": True,
+            "account": parent.removeprefix("accounts/"),
+            "apiVersion": api_version,
+            "method": method,
+            "request": request,
+        },
+        ensure_ascii=False,
+        indent=2,
+    )
+
+
 def _parse_csv_enum(raw: str) -> list[str]:
     """Parse comma-separated enum string, auto upper-case."""
     return [item.strip().upper() for item in raw.split(",") if item.strip()]
@@ -149,7 +171,7 @@ def list_ad_units(account_id: str = "") -> str:
 
 
 @mcp.tool()
-def create_ad_unit(body_json: str, account_id: str = "") -> str:
+def create_ad_unit(body_json: str, account_id: str = "", dry_run: bool = True) -> str:
     """创建广告单元（v1beta 写操作）。需要账户白名单和 admob.monetization scope。
 
     body_json 是 AdUnit 的 JSON 对象字符串，字段如下。
@@ -162,18 +184,152 @@ def create_ad_unit(body_json: str, account_id: str = "") -> str:
         unitAmount（int64 字符串）和 unitType（字符串）
       - name 为资源名，adUnitId 为只读输出
 
-    未开通白名单的账户会收到 403。AdMob API 不提供广告单元的 delete 方法。"""
+    默认只在本地预览。请向用户展示请求，得到确认后再用 dry_run=False 调用。
+    未开通白名单的账户会收到 403。测试单元可用 batch_delete_ad_units 清理。"""
     try:
         from auth import get_admob_service_v1beta
         from admob_api import create_ad_unit as _create
 
-        service = get_admob_service_v1beta()
-        aid = _get_account_id(account_id)
+        parent = _account_parent(account_id)
         body = _parse_json_arg("body_json", body_json)
-        result = _create(service, aid, body)
+        if dry_run:
+            return _dry_run(parent, "v1beta", "adUnits.create", body)
+        result = _create(get_admob_service_v1beta(), parent, body)
         return json.dumps(result, ensure_ascii=False, indent=2)
     except Exception as e:
         logger.error("create_ad_unit failed")
+        return _tool_error(e)
+
+
+@mcp.tool()
+def batch_delete_ad_units(
+    ad_unit_ids_json: str, account_id: str = "", dry_run: bool = True,
+) -> str:
+    """仅用于清理标准广告单元测试数据（v1alpha）。ad_unit_ids_json 是完整 adUnitId 的 JSON 数组。
+
+    每次先列出账户的广告单元。任一 ID 未知或 displayName 不含 _DELETE_ME 就拒绝整批。
+    默认向服务端发送 dryRun=true 校验。请向用户展示待删 ID 和结果，得到确认后再用 dry_run=False 调用。
+    超时或 5xx 后可能已部分或全部成功，必须先用 list_ad_units 回读，禁止自动重试。"""
+    try:
+        from auth import get_admob_service_v1alpha
+        from admob_api import batch_delete_ad_units as _delete
+
+        parent = _account_parent(account_id)
+        ids = json.loads(ad_unit_ids_json)
+        if not isinstance(ids, list) or not ids or not all(
+            isinstance(unit_id, str) and unit_id.strip() for unit_id in ids
+        ):
+            raise ValueError("ad_unit_ids_json must be a non-empty JSON array of ad unit IDs")
+        result = _delete(get_admob_service_v1alpha(), parent, ids, dry_run=dry_run)
+        return json.dumps(result, ensure_ascii=False, indent=2)
+    except Exception as e:
+        logger.error("batch_delete_ad_units failed")
+        return _tool_error(e)
+
+
+# ── v1alpha AdMob Network Waterfall ──
+
+
+@mcp.tool()
+def list_waterfall_ad_units(
+    account_id: str = "",
+    app_id: str = "",
+    display_name_contains: str = "",
+    max_items: int = 100,
+) -> str:
+    """列出 AdMob Network 瀑布流广告单元（v1alpha）。
+
+    客户端按 app_id 精确匹配、按 display_name_contains 忽略大小写匹配子串。
+    max_items 限制过滤后的总条数，返回 count、truncated 和 nextPageToken。"""
+    try:
+        from auth import get_admob_service_v1alpha
+        from admob_api import list_waterfall_ad_units as _list
+
+        parent = _account_parent(account_id)
+        if max_items < 0:
+            raise ValueError("max_items must be non-negative")
+        result = _list(
+            get_admob_service_v1alpha(), parent, app_id=app_id.strip(),
+            display_name_contains=display_name_contains, max_items=max_items,
+        )
+        return json.dumps(result, ensure_ascii=False, indent=2)
+    except Exception as e:
+        logger.error("list_waterfall_ad_units failed")
+        return _tool_error(e)
+
+
+def _parse_waterfall_units(ad_units_json: str) -> list[dict]:
+    items = json.loads(ad_units_json)
+    if not isinstance(items, list) or not 1 <= len(items) <= 100:
+        raise ValueError("ad_units_json must be a JSON array of 1 to 100 ad units")
+    if not all(isinstance(item, dict) for item in items):
+        raise ValueError("Each AdMobNetworkWaterfallAdUnit must be a JSON object")
+    return items
+
+
+@mcp.tool()
+def batch_create_waterfall_ad_units(
+    ad_units_json: str, account_id: str = "", dry_run: bool = True,
+) -> str:
+    """批量创建 AdMob Network 瀑布流广告单元（v1alpha）。
+
+    ad_units_json 是 1 至 100 个 AdMobNetworkWaterfallAdUnit 对象的 JSON 数组，工具自动添加 parent。
+    默认只在本地预览。请向用户展示请求，得到确认后再用 dry_run=False 调用。
+    超时或 5xx 后可能已部分或全部成功，必须先用 list_waterfall_ad_units 回读，禁止自动重试。"""
+    try:
+        from auth import get_admob_service_v1alpha
+        from admob_api import batch_create_waterfall_ad_units as _create
+
+        parent = _account_parent(account_id)
+        units = _parse_waterfall_units(ad_units_json)
+        body = {
+            "requests": [
+                {"parent": parent, "adMobNetworkWaterfallAdUnit": unit} for unit in units
+            ],
+        }
+        if dry_run:
+            return _dry_run(parent, "v1alpha", "adMobNetworkWaterfallAdUnits.batchCreate", body)
+        result = _create(get_admob_service_v1alpha(), parent, body)
+        return json.dumps(result, ensure_ascii=False, indent=2)
+    except Exception as e:
+        logger.error("batch_create_waterfall_ad_units failed")
+        return _tool_error(e)
+
+
+@mcp.tool()
+def batch_update_waterfall_ad_units(
+    ad_units_json: str, update_mask: str, account_id: str = "", dry_run: bool = True,
+) -> str:
+    """批量更新 AdMob Network 瀑布流广告单元（v1alpha）。本工具自行限制每批 1 至 100 项。
+
+    ad_units_json 是 AdMobNetworkWaterfallAdUnit 对象的 JSON 数组，每项须有本账户的完整 name。
+    update_mask 必填，空值会替换整个对象。可用 display_name、cpm_floor_settings、
+    cpm_floor_settings.global_floor_micros、cpm_floor_settings.region_cpm_floors，用逗号分隔。
+    默认只在本地预览。请向用户展示请求，得到确认后再用 dry_run=False 调用。
+    超时或 5xx 后可能已部分或全部成功，必须先用 list_waterfall_ad_units 回读，禁止自动重试。"""
+    try:
+        from auth import get_admob_service_v1alpha
+        from admob_api import batch_update_waterfall_ad_units as _update
+
+        parent = _account_parent(account_id)
+        units = _parse_waterfall_units(ad_units_json)
+        if not update_mask or not all(path.strip() for path in update_mask.split(",")):
+            raise ValueError("update_mask must specify fields to update")
+        name_pattern = re.compile(re.escape(parent) + r"/adMobNetworkWaterfallAdUnits/[^/\s]+")
+        for unit in units:
+            name = unit.get("name")
+            if not isinstance(name, str) or not name_pattern.fullmatch(name):
+                raise ValueError("Each name must identify a waterfall ad unit in this account")
+        body = {
+            "requests": [{"adMobNetworkWaterfallAdUnit": unit} for unit in units],
+            "updateMask": update_mask,
+        }
+        if dry_run:
+            return _dry_run(parent, "v1alpha", "adMobNetworkWaterfallAdUnits.batchUpdate", body)
+        result = _update(get_admob_service_v1alpha(), parent, body)
+        return json.dumps(result, ensure_ascii=False, indent=2)
+    except Exception as e:
+        logger.error("batch_update_waterfall_ad_units failed")
         return _tool_error(e)
 
 
@@ -312,7 +468,7 @@ def fetch_revenue(
         return _tool_error(e)
 
 
-# ── v1beta Mediation 管理工具（白名单接口）──
+# ── Mediation 管理工具（白名单接口）──
 
 
 def _parse_json_arg(name: str, raw: str) -> dict:
@@ -420,9 +576,50 @@ def list_mediation_groups(
         return _tool_error(e)
 
 
+def _validate_group_id(mediation_group_id: str) -> None:
+    if not re.fullmatch(r"[0-9]+", mediation_group_id):
+        raise ValueError("mediation_group_id must contain only digits")
+
+
 @mcp.tool()
-def create_mediation_group(body_json: str, account_id: str = "") -> str:
+def get_mediation_group(mediation_group_id: str, account_id: str = "") -> str:
+    """按纯数字 ID 回读完整中介组（v1alpha），包含线路和自定义定向。找不到时返回错误。"""
+    try:
+        from auth import get_admob_service_v1alpha
+        from admob_api import get_mediation_group as _get
+
+        parent = _account_parent(account_id)
+        _validate_group_id(mediation_group_id)
+        result = _get(get_admob_service_v1alpha(), parent, mediation_group_id)
+        return json.dumps(result, ensure_ascii=False, indent=2)
+    except Exception as e:
+        logger.error("get_mediation_group failed")
+        return _tool_error(e)
+
+
+def _mediation_service_factory(api_version: str):
+    from auth import get_admob_service_v1alpha, get_admob_service_v1beta
+
+    if api_version == "v1beta":
+        return get_admob_service_v1beta
+    if api_version == "v1alpha":
+        return get_admob_service_v1alpha
+    raise ValueError("api_version must be v1beta or v1alpha")
+
+
+@mcp.tool()
+def create_mediation_group(
+    body_json: str,
+    account_id: str = "",
+    api_version: str = "v1beta",
+    dry_run: bool = True,
+) -> str:
     """创建 Mediation Group。需要 admob.monetization scope（写权限）。
+
+    默认只在本地预览。请向用户展示请求，得到确认后再用 dry_run=False 调用。
+    api_version 默认 v1beta。仅 v1alpha 支持 targeting.customTargetingExpression，示例值如下。
+      {"expressions":[{"key":"region","valueExpressions":[
+        {"operatorType":"IN","valueType":"STRING","stringValues":["north"]}]}]}
 
     body_json 关键字段（MediationGroup）：
       - displayName (str)
@@ -439,13 +636,14 @@ def create_mediation_group(body_json: str, account_id: str = "") -> str:
         targeted ad unit 的格式必须与 targeting.format 一致，否则 400。
         允许传空 map `{}`，AdMob 会自动加一条默认 AdMob Network line。"""
     try:
-        from auth import get_admob_service_v1beta
         from admob_api import create_mediation_group as _create
 
-        service = get_admob_service_v1beta()
-        aid = _get_account_id(account_id)
+        parent = _account_parent(account_id)
+        get_service = _mediation_service_factory(api_version)
         body = _parse_json_arg("body_json", body_json)
-        result = _create(service, aid, body)
+        if dry_run:
+            return _dry_run(parent, api_version, "mediationGroups.create", body)
+        result = _create(get_service(), parent, body)
         return json.dumps(result, ensure_ascii=False, indent=2)
     except Exception as e:
         logger.error("create_mediation_group failed")
@@ -458,8 +656,14 @@ def update_mediation_group(
     body_json: str,
     update_mask: str = "",
     account_id: str = "",
+    api_version: str = "v1beta",
+    dry_run: bool = True,
 ) -> str:
     """更新 Mediation Group（PATCH）。需要 admob.monetization scope。
+
+    默认只在本地预览。请向用户展示请求，得到确认后再用 dry_run=False 调用。
+    api_version 默认 v1beta。仅 v1alpha 支持 targeting.customTargetingExpression，示例见
+    create_mediation_group。v1alpha 文档未列出该字段的专用 update_mask。
 
     mediation_group_id 为组 ID（不含 accounts/.../mediationGroups/ 前缀）。
     update_mask 为逗号分隔的字段路径。此前将整个 `mediationGroupLines` 字段
@@ -474,8 +678,8 @@ def update_mediation_group(
       - targeting.ad_unit_ids
 
     body_json 中 mediationGroupLines 的键必须与 mask 中的 line_id 相同。
-    每条新线路使用不同的负整数作为占位 ID。以下示例将一条已有 MANUAL 线路的
-    CPM 调为 1.50 美元。
+    每条新线路使用不同的负整数作为占位 ID。以下示例预览把已有 MANUAL 线路的
+    CPM 调为 1.50 美元的请求。
 
         update_mediation_group(
             mediation_group_id="0000000000000001",
@@ -488,14 +692,17 @@ def update_mediation_group(
     字符串，最低 "10000"（0.01 美元），LIVE 模式会忽略该值。
     线路 state 的 REMOVED 仅用于输入，移除后无法恢复。"""
     try:
-        from auth import get_admob_service_v1beta
         from admob_api import update_mediation_group as _update
 
-        service = get_admob_service_v1beta()
-        aid = _get_account_id(account_id)
+        parent = _account_parent(account_id)
+        _validate_group_id(mediation_group_id)
+        get_service = _mediation_service_factory(api_version)
         body = _parse_json_arg("body_json", body_json)
+        if dry_run:
+            request = {**body, "updateMask": update_mask} if update_mask else body
+            return _dry_run(parent, api_version, "mediationGroups.patch", request)
         result = _update(
-            service, aid, mediation_group_id, body,
+            get_service(), parent, mediation_group_id, body,
             update_mask=update_mask or None,
         )
         return json.dumps(result, ensure_ascii=False, indent=2)

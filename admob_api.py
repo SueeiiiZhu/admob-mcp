@@ -73,14 +73,97 @@ def create_ad_unit(service, account_id: str, body: dict) -> dict:
     """创建广告单元（v1beta 写操作）。需要账户白名单和 admob.monetization scope。
 
     AdUnit 包含 appId、displayName、adFormat、adTypes 和可选的 rewardSettings。
-    name 为资源名，adUnitId 为只读输出。API 不提供广告单元的 delete 方法。
+    name 为资源名，adUnitId 为只读输出。测试数据可用 v1alpha batchDelete 清理。
     """
     parent = _ensure_resource_name(account_id, "accounts")
     return (
         service.accounts()
         .adUnits()
         .create(parent=parent, body=body)
-        .execute()
+        .execute(num_retries=0)
+    )
+
+
+def batch_delete_ad_units(
+    service, account_id: str, ad_unit_ids: list[str], dry_run: bool = True,
+) -> dict:
+    """仅允许批量删除带 _DELETE_ME 标记的标准广告单元，预检也要核对全部 ID。"""
+    parent = _ensure_resource_name(account_id)
+    names = {
+        unit.get("adUnitId"): unit.get("displayName") or ""
+        for unit in list_ad_units(service, parent)
+    }
+    for unit_id in ad_unit_ids:
+        if unit_id not in names:
+            raise ValueError("Unknown ad unit ID in this account")
+        if "_DELETE_ME" not in names[unit_id]:
+            raise ValueError("Every ad unit displayName must contain _DELETE_ME")
+    body = {"adUnitIds": ad_unit_ids, "dryRun": dry_run}
+    return (
+        service.accounts()
+        .adUnits()
+        .batchDelete(parent=parent, body=body)
+        .execute(num_retries=0)
+    )
+
+
+def list_waterfall_ad_units(
+    service,
+    account_id: str,
+    app_id: str = "",
+    display_name_contains: str = "",
+    max_items: int = 100,
+) -> dict:
+    """逐页筛选 v1alpha 瀑布流广告单元，按匹配条数截断。"""
+    parent = _ensure_resource_name(account_id)
+    resource = service.accounts().adMobNetworkWaterfallAdUnits()
+    request = resource.list(parent=parent)
+    needle = display_name_contains.strip().lower()
+    units = []
+    truncated = False
+    next_token = None
+    while request is not None:
+        resp = request.execute()
+        matches = [
+            unit for unit in resp.get("adMobNetworkWaterfallAdUnits", [])
+            if (not app_id or unit.get("appId") == app_id)
+            and needle in (unit.get("displayName") or "").lower()
+        ]
+        if max_items and len(units) + len(matches) >= max_items:
+            remaining = max_items - len(units)
+            units.extend(matches[:remaining])
+            next_token = resp.get("nextPageToken")
+            truncated = bool(next_token) or len(matches) > remaining
+            break
+        units.extend(matches)
+        request = resource.list_next(request, resp)
+    return {
+        "adMobNetworkWaterfallAdUnits": units,
+        "count": len(units),
+        "truncated": truncated,
+        "nextPageToken": next_token,
+    }
+
+
+def batch_create_waterfall_ad_units(service, account_id: str, body: dict) -> dict:
+    """批量创建 AdMob Network 瀑布流广告单元（v1alpha）。"""
+    parent = _ensure_resource_name(account_id)
+    return (
+        service.accounts()
+        .adMobNetworkWaterfallAdUnits()
+        .batchCreate(parent=parent, body=body)
+        .execute(num_retries=0)
+    )
+
+
+def batch_update_waterfall_ad_units(service, account_id: str, body: dict) -> dict:
+    """批量更新 AdMob Network 瀑布流广告单元（v1alpha）。"""
+    parent = _ensure_resource_name(account_id)
+    return (
+        service.accounts()
+        .adMobNetworkWaterfallAdUnits()
+        .batchUpdate(parent=parent, body=body)
+        .execute(num_retries=0)
     )
 
 
@@ -247,7 +330,7 @@ def generate_mediation_report(
     return _parse_report_response(response)
 
 
-# ── v1beta: Mediation Group / A/B Experiment / Ad Unit Mapping ──
+# ── Mediation Group / A/B Experiment / Ad Unit Mapping ──
 
 
 def _ensure_nested_name(account_id: str, *segments: str) -> str:
@@ -334,6 +417,17 @@ def list_mediation_groups(
     }
 
 
+def get_mediation_group(service, account_id: str, mediation_group_id: str) -> dict:
+    """通过 v1alpha 的 ID 过滤回读完整中介组，不裁剪线路或定向字段。"""
+    result = list_mediation_groups(
+        service, account_id, filter_expr=f'IN(MEDIATION_GROUP_ID, "{mediation_group_id}")',
+    )
+    for group in result["mediationGroups"]:
+        if group.get("mediationGroupId") == mediation_group_id:
+            return group
+    raise ValueError(f"Mediation group {mediation_group_id} not found")
+
+
 def create_mediation_group(service, account_id: str, body: dict) -> dict:
     """Create a mediation group. Requires admob.monetization scope.
 
@@ -345,7 +439,7 @@ def create_mediation_group(service, account_id: str, body: dict) -> dict:
         service.accounts()
         .mediationGroups()
         .create(parent=parent, body=body)
-        .execute()
+        .execute(num_retries=0)
     )
 
 
@@ -383,7 +477,7 @@ def update_mediation_group(
     kwargs = {"name": name, "body": body}
     if update_mask:
         kwargs["updateMask"] = update_mask
-    return service.accounts().mediationGroups().patch(**kwargs).execute()
+    return service.accounts().mediationGroups().patch(**kwargs).execute(num_retries=0)
 
 
 def create_mediation_ab_experiment(

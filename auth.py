@@ -57,3 +57,8 @@ def get_admob_service_v1beta():
     需要白名单的接口。读取使用 admob.readonly scope，写入需要 admob.monetization scope。
     """
     return build("admob", "v1beta", credentials=_get_credentials())
+
+
+def get_admob_service_v1alpha():
+    """构建 AdMob API v1alpha 客户端。客户端库未内置该版本的 discovery 文档。"""
+    return build("admob", "v1alpha", credentials=_get_credentials(), static_discovery=False)
